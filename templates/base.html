@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>{% block title %}PublicPulse{% endblock %}</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg-base: #0f172a;
+    --bg-card: #1e293b;
+    --bg-hover: #263351;
+    --border: #334155;
+    --accent: #6366f1;
+    --accent2: #818cf8;
+    --pos: #10b981;
+    --neg: #ef4444;
+    --neu: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --sidebar-w: 240px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg-base); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; display: flex; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: var(--sidebar-w); min-height: 100vh; background: #080f1e;
+    border-right: 1px solid var(--border); display: flex; flex-direction: column;
+    position: fixed; top: 0; left: 0; z-index: 100; transition: transform .3s;
+  }
+  .sidebar-brand {
+    padding: 20px 18px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .sidebar-brand .logo-icon {
+    width: 36px; height: 36px; background: linear-gradient(135deg,#6366f1,#a855f7);
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .sidebar-brand span { font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
+  .sidebar-brand small { display: block; font-size: 10px; color: var(--muted); }
+  .nav-section { padding: 18px 12px 4px; }
+  .nav-label { font-size: 10px; font-weight: 600; letter-spacing: 1.2px; color: var(--muted); text-transform: uppercase; padding: 0 8px 8px; }
+  .nav-item a {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+    border-radius: 8px; color: var(--muted); text-decoration: none;
+    font-size: 14px; font-weight: 500; transition: all .15s;
+  }
+  .nav-item a:hover, .nav-item a.active {
+    background: var(--bg-hover); color: var(--text);
+  }
+  .nav-item a.active { color: var(--accent2); }
+  .nav-item a i { width: 16px; text-align: center; }
+  .sidebar-footer {
+    margin-top: auto; padding: 14px; border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--muted);
+  }
+  .sidebar-footer .user-name { font-weight: 600; color: var(--text); font-size: 13px; }
+
+  /* ── Main ── */
+  .main-wrap { margin-left: var(--sidebar-w); flex: 1; min-height: 100vh; }
+  .topbar {
+    height: 56px; background: #080f1e; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 24px; gap: 12px; position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-title { font-size: 15px; font-weight: 600; }
+  .topbar-badge {
+    background: var(--accent); color: white; font-size: 10px; font-weight: 700;
+    padding: 2px 8px; border-radius: 12px; letter-spacing: .5px;
+  }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .page-content { padding: 28px 28px; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px; margin-bottom: 20px;
+  }
+  .card-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .card-subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* ── Stat tiles ── */
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .stat-tile {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px; position: relative; overflow: hidden;
+  }
+  .stat-tile .st-icon {
+    width: 40px; height: 40px; border-radius: 10px; display: flex;
+    align-items: center; justify-content: center; font-size: 18px; margin-bottom: 10px;
+  }
+  .stat-tile .st-value { font-size: 26px; font-weight: 800; line-height: 1; }
+  .stat-tile .st-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .stat-tile::after {
+    content: ''; position: absolute; right: -20px; top: -20px;
+    width: 80px; height: 80px; border-radius: 50%; opacity: .08;
+  }
+  .st-purple .st-icon { background: rgba(99,102,241,.15); color: var(--accent); }
+  .st-purple::after { background: var(--accent); }
+  .st-green .st-icon { background: rgba(16,185,129,.15); color: var(--pos); }
+  .st-green::after { background: var(--pos); }
+  .st-red .st-icon { background: rgba(239,68,68,.15); color: var(--neg); }
+  .st-red::after { background: var(--neg); }
+  .st-yellow .st-icon { background: rgba(245,158,11,.15); color: var(--neu); }
+  .st-yellow::after { background: var(--neu); }
+  .st-blue .st-icon { background: rgba(59,130,246,.15); color: #60a5fa; }
+  .st-blue::after { background: #60a5fa; }
+
+  /* ── Sentiment badge ── */
+  .badge-pos { background: rgba(16,185,129,.15); color: var(--pos); border: 1px solid rgba(16,185,129,.3); }
+  .badge-neg { background: rgba(239,68,68,.15); color: var(--neg); border: 1px solid rgba(239,68,68,.3); }
+  .badge-neu { background: rgba(245,158,11,.15); color: var(--neu); border: 1px solid rgba(245,158,11,.3); }
+  .senti-badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; display: inline-block; }
+
+  /* ── Table ── */
+  .pp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .pp-table th { padding: 10px 14px; text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; border-bottom: 1px solid var(--border); }
+  .pp-table td { padding: 11px 14px; border-bottom: 1px solid #1e2d45; }
+  .pp-table tr:hover td { background: rgba(99,102,241,.04); }
+  .pp-table tr:last-child td { border-bottom: none; }
+
+  /* ── Forms ── */
+  .pp-input {
+    width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 11px 14px; font-size: 14px; outline: none; transition: border-color .15s;
+  }
+  .pp-input:focus { border-color: var(--accent); }
+  .pp-input::placeholder { color: var(--muted); }
+  .pp-btn {
+    background: var(--accent); color: white; border: none; border-radius: 10px;
+    padding: 11px 22px; font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity .15s;
+  }
+  .pp-btn:hover { opacity: .85; }
+  .pp-btn-outline {
+    background: transparent; color: var(--accent2); border: 1px solid var(--accent);
+    border-radius: 10px; padding: 9px 18px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none;
+    display: inline-block; transition: background .15s;
+  }
+  .pp-btn-outline:hover { background: rgba(99,102,241,.1); color: var(--accent2); }
+
+  /* ── Misc ── */
+  .progress-bar-pp { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width .6s; }
+  .alert-pp { border-radius: 10px; padding: 12px 16px; font-size: 13px; margin-bottom: 16px; }
+  .metric-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .metric-chip {
+    background: #0f172a; border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 14px; font-size: 13px;
+  }
+  .metric-chip .mc-val { font-size: 20px; font-weight: 800; }
+  .metric-chip .mc-lbl { font-size: 11px; color: var(--muted); }
+
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main-wrap { margin-left: 0; }
+  }
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+
+{% if user.is_authenticated %}
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="logo-icon">📡</div>
+    <div>
+      <span>PublicPulse</span>
+      <small>Sentiment Intelligence</small>
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Main</div>
+    <div class="nav-item">
+      <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+        <i class="fas fa-th-large"></i> Dashboard
+      </a>
+    </div>
+    <div class="nav-item">
+      <a href="{% url 'predict' %}" class="{% if request.resolver_match.url_name == 'predict' %}active{% endif %}">
+        <i class="fas fa-brain"></i> Predict Sentiment
+      </a>
+    </div>
+    <div class="nav-item">
+      <a href="{% url 'event_analysis' %}" class="{% if request.resolver_match.url_name == 'event_analysis' %}active{% endif %}">
+        <i class="fas fa-calendar-alt"></i> Event Analysis
+      </a>
+    </div>
+    <div class="nav-item">
+      <a href="{% url 'event_comparison' %}" class="{% if request.resolver_match.url_name == 'event_comparison' %}active{% endif %}">
+        <i class="fas fa-balance-scale"></i> Event Comparison
+      </a>
+    </div>
+    <div class="nav-item">
+      <a href="{% url 'dataset_upload' %}" class="{% if request.resolver_match.url_name == 'dataset_upload' %}active{% endif %}">
+        <i class="fas fa-file-csv"></i> Dataset Upload
+      </a>
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">ML Models</div>
+    <div class="nav-item">
+      <a href="{% url 'model_comparison' %}" class="{% if request.resolver_match.url_name == 'model_comparison' %}active{% endif %}">
+        <i class="fas fa-chart-bar"></i> Model Comparison
+      </a>
+    </div>
+    <div class="nav-item">
+      <a href="{% url 'prediction_history' %}" class="{% if request.resolver_match.url_name == 'prediction_history' %}active{% endif %}">
+        <i class="fas fa-history"></i> Prediction History
+      </a>
+    </div>
+    <div class="nav-item">
+      <a href="{% url 'influence_analysis' %}" class="{% if request.resolver_match.url_name == 'influence_analysis' %}active{% endif %}">
+        <i class="fas fa-bullhorn"></i> Influence Analysis
+      </a>
+    </div>
+    <div class="nav-item">
+      <a href="{% url 'ai_recommendations' %}" class="{% if request.resolver_match.url_name == 'ai_recommendations' %}active{% endif %}">
+        <i class="fas fa-lightbulb"></i> AI Recommendations
+      </a>
+    </div>
+    <div class="nav-item">
+      <a href="{% url 'retrain_models' %}" class="{% if request.resolver_match.url_name == 'retrain_models' %}active{% endif %}" onclick="return confirm('Retraining models on database records may take a few seconds. Do you wish to continue?');">
+        <i class="fas fa-sync-alt"></i> Retrain Models
+      </a>
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="user-name">👤 {{ user.username }}</div>
+    <a href="{% url 'logout' %}" style="color:var(--muted);font-size:12px;text-decoration:none;">
+      <i class="fas fa-sign-out-alt"></i> Sign out
+    </a>
+  </div>
+</nav>
+
+<div class="main-wrap">
+  <div class="topbar">
+    <span class="topbar-title">{% block page_title %}PublicPulse{% endblock %}</span>
+    <span class="topbar-badge">ML</span>
+    {% block topbar_right %}{% endblock %}
+    <div class="topbar-right">
+      <a href="{% url 'reports_pdf' %}" class="pp-btn" style="padding: 5px 12px; font-size: 11px; text-decoration:none; margin-right: 12px; background: linear-gradient(135deg, #10b981, #059669);">
+        <i class="fas fa-file-pdf"></i> Download PDF
+      </a>
+      <span style="font-size:12px;color:var(--muted);">{{ user.username }}</span>
+    </div>
+  </div>
+  <div class="page-content">
+    {% for m in messages %}
+    <div class="alert-pp {% if m.tags == 'success' %}bg-success{% else %}bg-danger{% endif %} bg-opacity-10 border border-opacity-25 border-success text-white">
+      {{ m }}
+    </div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </div>
+</div>
+{% else %}
+{% block unauth_content %}{% endblock %}
+{% endif %}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

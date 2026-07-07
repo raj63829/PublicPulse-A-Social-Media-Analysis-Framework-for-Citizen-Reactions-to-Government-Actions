@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Dataset Upload — PublicPulse{% endblock %}
+{% block page_title %}Dataset Ingestion & Management{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 1.2fr;gap:20px;align-items:start;">
+  
+  <!-- Ingestion card -->
+  <div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:8px;">Upload Social Media Dataset</div>
+      <div class="card-subtitle" style="margin-bottom:16px;">Select a CSV dataset formatted with standard PublicPulse columns.</div>
+      
+      <form method="post" enctype="multipart/form-data" style="margin-bottom:20px;">
+        {% csrf_token %}
+        <div style="margin-bottom:16px;">
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:8px;">CSV File</label>
+          <input type="file" name="csv_file" class="pp-input" accept=".csv" required style="padding:8px;"/>
+        </div>
+        <button type="submit" class="pp-btn" style="width:100%;">
+          <i class="fas fa-upload" style="margin-right:6px;"></i> Ingest & Parse Dataset
+        </button>
+      </form>
+      
+      <hr style="border-top:1px solid var(--border);margin:20px 0;"/>
+      
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <a href="{% url 'load_default_dataset' %}" class="pp-btn-outline" style="text-align:center;display:block;color:#10b981;border-color:rgba(16,185,129,.4);">
+          <i class="fas fa-database" style="margin-right:6px;"></i> Load Sample Dataset (50,000 Rows)
+        </a>
+        
+        <form method="post" action="{% url 'clear_database' %}" onsubmit="return confirm('Are you sure you want to clear the database? All posts and datasets will be deleted.');">
+          {% csrf_token %}
+          <button type="submit" class="pp-btn-outline" style="width:100%;text-align:center;display:block;color:var(--neg);border-color:rgba(239,68,68,.4);background:transparent;">
+            <i class="fas fa-trash-alt" style="margin-right:6px;"></i> Delete All Records
+          </button>
+        </form>
+      </div>
+    </div>
+    
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px;">Required CSV Structure</div>
+      <div class="card-subtitle" style="margin-bottom:12px;">Your CSV must include precisely these headers:</div>
+      <div style="background:#0f172a;border-radius:8px;padding:12px;font-size:11px;color:var(--muted);line-height:1.6;font-family:monospace;overflow-x:auto;">
+        post_id, event_name, post_text, likes_count, retweets_count, reply_count, quote_count, followers_count, friends_count, listed_count, statuses_count, sentiment_label, sentiment_score
+      </div>
+    </div>
+  </div>
+
+  <!-- History of datasets -->
+  <div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:14px;">Ingested Datasets</div>
+      {% if datasets %}
+      <table class="pp-table">
+        <thead>
+          <tr>
+            <th>Dataset Name</th>
+            <th>Rows</th>
+            <th>Uploaded By</th>
+            <th>Ingested At</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ds in datasets %}
+          <tr>
+            <td style="font-weight:600;color:var(--text);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ ds.name }}</td>
+            <td style="color:#818cf8;">{{ ds.row_count }}</td>
+            <td><small>{{ ds.uploaded_by.username|default:"System" }}</small></td>
+            <td style="font-size:11px;color:var(--muted);">{{ ds.uploaded_at|date:"d M Y H:i" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div style="text-align:center;padding:48px 24px;color:var(--muted);">
+        <div style="font-size:48px;margin-bottom:12px;">📂</div>
+        <div style="font-size:14px;font-weight:600;color:var(--text);">No custom datasets loaded</div>
+        <div style="font-size:12px;margin-top:6px;">Load the default sample dataset or upload a CSV file to begin analysis.</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- DB Stats tile inside layout -->
+    <div class="stat-tile st-blue">
+      <div class="st-icon"><i class="fas fa-chart-line"></i></div>
+      <div class="st-value">{{ total_posts }}</div>
+      <div class="st-label">Total Social Media Posts In Database</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

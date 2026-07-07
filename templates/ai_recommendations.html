@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}AI Recommendations — PublicPulse{% endblock %}
+{% block page_title %}AI Recommendations Engine{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-title" style="margin-bottom:6px;">Strategic Response Suggestions</div>
+  <div class="card-subtitle">The AI Recommendation Engine aggregates volume, sentiment bias, and social amplification (Influence) vectors to prescribe actionable public relations adjustments.</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:16px;">
+  {% for rec in recommendations %}
+  <div class="card" style="margin-bottom:0; padding:22px; border-left: 5px solid {% if rec.priority == 'CRITICAL' %}#ef4444{% elif rec.priority == 'HIGH' %}#f59e0b{% elif rec.priority == 'OPPORTUNITY' %}#10b981{% elif rec.priority == 'GROWTH' %}#3b82f6{% else %}#94a3b8{% endif %};">
+    <div style="display:flex; justify-content:space-between; align-items:start; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+      <div>
+        <h3 style="font-size:16px; font-weight:700; color:white; margin:0 0 2px 0;">{{ rec.event_name }}</h3>
+        <span style="font-size:11px; color:var(--muted);">
+          Volume: <b>{{ rec.total_posts }} posts</b> | 
+          Positive: <b style="color:var(--pos);">{{ rec.pos_pct }}%</b> | 
+          Negative: <b style="color:var(--neg);">{{ rec.neg_pct }}%</b> | 
+          Avg Influence: <b>{{ rec.avg_influence }}</b>
+        </span>
+      </div>
+      <span class="senti-badge" style="
+        font-size:10px; padding:3px 10px; border-radius:12px; font-weight:700;
+        {% if rec.priority == 'CRITICAL' %}
+          background: rgba(239,68,68,.15); color: #ef4444; border: 1px solid rgba(239,68,68,.3);
+        {% elif rec.priority == 'HIGH' %}
+          background: rgba(245,158,11,.15); color: #f59e0b; border: 1px solid rgba(245,158,11,.3);
+        {% elif rec.priority == 'OPPORTUNITY' %}
+          background: rgba(16,185,129,.15); color: #10b981; border: 1px solid rgba(16,185,129,.3);
+        {% elif rec.priority == 'GROWTH' %}
+          background: rgba(59,130,246,.15); color: #60a5fa; border: 1px solid rgba(59,130,246,.3);
+        {% else %}
+          background: rgba(148,163,184,.15); color: #94a3b8; border: 1px solid rgba(148,163,184,.3);
+        {% endif %}
+      ">
+        {{ rec.priority }}
+      </span>
+    </div>
+
+    <div style="background:#0f172a; border-radius:10px; padding:14px; border: 1px solid var(--border);">
+      <div style="font-size:12px; font-weight:700; color:white; margin-bottom:6px; display:flex; align-items:center; gap:6px;">
+        💡 <span>Proposed Action:</span> <span style="color:#818cf8;">{{ rec.action }}</span>
+      </div>
+      <p style="font-size:12px; color:var(--muted); line-height:1.6; margin:0;">
+        {{ rec.recommendation }}
+      </p>
+    </div>
+  </div>
+  {% empty %}
+  <div class="card" style="text-align:center;padding:48px 24px;color:var(--muted);">
+    No events tracked in system yet.
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

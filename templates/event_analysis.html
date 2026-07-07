@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}Event Analysis — PublicPulse{% endblock %}
+{% block page_title %}Event Analysis{% endblock %}
+
+{% block content %}
+<!-- Stacked bar -->
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-header-row">
+    <div>
+      <div class="card-title">Sentiment % by Event</div>
+      <div class="card-subtitle">Percentage of positive / negative / neutral posts</div>
+    </div>
+  </div>
+  <div style="height:280px;"><canvas id="stackedBar"></canvas></div>
+</div>
+
+<!-- Top events -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;">
+  <div class="card">
+    <div class="card-title" style="margin-bottom:14px;">🏆 Most Positive Events</div>
+    {% for e in top_pos %}
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:13px;">{{ e.name }}</span>
+      <span class="senti-badge badge-pos">{{ e.pos_pct }}%</span>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="card">
+    <div class="card-title" style="margin-bottom:14px;">⚠️ Most Negative Events</div>
+    {% for e in top_neg %}
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:13px;">{{ e.name }}</span>
+      <span class="senti-badge badge-neg">{{ e.neg_pct }}%</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Event table -->
+<div class="card">
+  <div class="card-header-row">
+    <div class="card-title">All Events — Detailed Breakdown</div>
+  </div>
+  <table class="pp-table">
+    <thead>
+      <tr>
+        <th>Event</th>
+        <th>Total</th>
+        <th>Positive</th>
+        <th>Negative</th>
+        <th>Neutral</th>
+        <th>Dominant</th>
+        <th>Avg Likes</th>
+        <th>Avg RT</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in event_stats %}
+      <tr>
+        <td><strong>{{ e.name }}</strong></td>
+        <td>{{ e.total }}</td>
+        <td><span style="color:#10b981;">{{ e.positive }} <small>({{ e.pos_pct }}%)</small></span></td>
+        <td><span style="color:#ef4444;">{{ e.negative }} <small>({{ e.neg_pct }}%)</small></span></td>
+        <td><span style="color:#f59e0b;">{{ e.neutral }} <small>({{ e.neu_pct }}%)</small></span></td>
+        <td><span class="senti-badge badge-{% if e.dominant == 'positive' %}pos{% elif e.dominant == 'negative' %}neg{% else %}neu{% endif %}">{{ e.dominant }}</span></td>
+        <td>{{ e.avg_likes }}</td>
+        <td>{{ e.avg_rt }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const EVENTS = {{ events_json|safe }};
+const POS_P = {{ pos_pcts|safe }};
+const NEG_P = {{ neg_pcts|safe }};
+const NEU_P = {{ neu_pcts|safe }};
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = '#334155';
+
+new Chart(document.getElementById('stackedBar'), {
+  type: 'bar',
+  data: {
+    labels: EVENTS.map(e => e.split(' ').slice(0,2).join(' ')),
+    datasets: [
+      { label: 'Positive %', data: POS_P, backgroundColor: 'rgba(16,185,129,.75)', borderRadius: 4 },
+      { label: 'Negative %', data: NEG_P, backgroundColor: 'rgba(239,68,68,.75)', borderRadius: 4 },
+      { label: 'Neutral %', data: NEU_P, backgroundColor: 'rgba(245,158,11,.75)', borderRadius: 4 },
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: { x: { stacked: true }, y: { stacked: true, max: 100, ticks: { callback: v => v + '%' } } },
+    plugins: { legend: { labels: { boxWidth: 12, font: { size: 12 } } } }
+  }
+});
+</script>
+{% endblock %}

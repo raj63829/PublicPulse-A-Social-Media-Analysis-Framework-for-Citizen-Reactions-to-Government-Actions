@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}History — PublicPulse{% endblock %}
+{% block page_title %}Prediction History{% endblock %}
+
+{% block content %}
+<div class="stat-grid" style="grid-template-columns:repeat(4,1fr);">
+  <div class="stat-tile st-purple"><div class="st-icon"><i class="fas fa-history"></i></div><div class="st-value">{{ total }}</div><div class="st-label">Total Predictions</div></div>
+  <div class="stat-tile st-green"><div class="st-icon"><i class="fas fa-smile"></i></div><div class="st-value">{{ pos }}</div><div class="st-label">Positive</div></div>
+  <div class="stat-tile st-red"><div class="st-icon"><i class="fas fa-frown"></i></div><div class="st-value">{{ neg }}</div><div class="st-label">Negative</div></div>
+  <div class="stat-tile st-yellow"><div class="st-icon"><i class="fas fa-meh"></i></div><div class="st-value">{{ neu }}</div><div class="st-label">Neutral</div></div>
+</div>
+
+<div class="card">
+  <div class="card-header-row">
+    <div class="card-title">All Predictions</div>
+    <a href="{% url 'predict' %}" class="pp-btn" style="text-decoration:none;font-size:12px;padding:8px 16px;">+ New</a>
+  </div>
+  {% if history %}
+  <table class="pp-table">
+    <thead>
+      <tr><th>#</th><th>Input Text</th><th>Sentiment</th><th>Model</th><th>Confidence</th><th>Date</th></tr>
+    </thead>
+    <tbody>
+      {% for p in history %}
+      <tr>
+        <td style="color:var(--muted);">{{ forloop.counter }}</td>
+        <td style="max-width:300px;"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;">{{ p.input_text|truncatechars:80 }}</div></td>
+        <td><span class="senti-badge badge-{% if p.predicted_sentiment == 'positive' %}pos{% elif p.predicted_sentiment == 'negative' %}neg{% else %}neu{% endif %}">{{ p.predicted_sentiment }}</span></td>
+        <td style="font-size:12px;color:var(--muted);">{{ p.model_used }}</td>
+        <td style="font-size:12px;">{% if p.confidence %}{{ p.confidence|floatformat:1 }}%{% else %}—{% endif %}</td>
+        <td style="font-size:11px;color:var(--muted);">{{ p.prediction_date|date:"d M Y H:i" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="text-align:center;padding:48px;color:var(--muted);">
+    <div style="font-size:40px;margin-bottom:10px;">📭</div>
+    <div>No predictions yet.</div>
+    <a href="{% url 'predict' %}" class="pp-btn" style="text-decoration:none;display:inline-block;margin-top:14px;">Make your first prediction</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

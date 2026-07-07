@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}Predict — PublicPulse{% endblock %}
+{% block page_title %}Sentiment Prediction{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:start;">
+  <!-- Input card -->
+  <div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:16px;">Enter Post Text</div>
+      <form method="post">
+        {% csrf_token %}
+        <div style="margin-bottom:14px;">
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">Model</label>
+          <select name="model" class="pp-input" style="cursor:pointer;">
+            {% for m in model_names %}
+            <option value="{{ m }}" {% if m == best_model %}selected{% endif %}>{{ m }}{% if m == best_model %} (Best){% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+        
+        <div style="margin-bottom:16px;">
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">Post text</label>
+          <textarea name="text" class="pp-input" rows="5" placeholder="Type or paste a social media post here…" style="resize:vertical;">{{ result.text|default:'' }}</textarea>
+        </div>
+
+        <div style="margin-top:16px; margin-bottom: 16px;">
+          <label style="font-size:13px; font-weight: 600; color: white; display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none;">
+            <input type="checkbox" name="include_scores" id="include_scores" onchange="toggleScores(this)" {% if result.include_scores %}checked{% endif %} style="width: 16px; height: 16px; accent-color: var(--accent);"/>
+            <span>Include engagement metrics for Influence & Public Sentiment</span>
+          </label>
+        </div>
+        
+        <div id="engagement_inputs" style="display: {% if result.include_scores %}grid{% else %}none{% endif %}; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; border: 1px dashed var(--border); padding: 14px; border-radius: 10px;">
+          <div>
+            <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Likes Count</label>
+            <input type="number" name="likes_count" value="{{ result.likes|default:100 }}" class="pp-input" min="0"/>
+          </div>
+          <div>
+            <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Retweets Count</label>
+            <input type="number" name="retweets_count" value="{{ result.retweets|default:50 }}" class="pp-input" min="0"/>
+          </div>
+          <div>
+            <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Reply Count</label>
+            <input type="number" name="reply_count" value="{{ result.replies|default:20 }}" class="pp-input" min="0"/>
+          </div>
+          <div>
+            <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Quote Count</label>
+            <input type="number" name="quote_count" value="{{ result.quotes|default:5 }}" class="pp-input" min="0"/>
+          </div>
+          <div style="grid-column: span 2;">
+            <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Followers Count</label>
+            <input type="number" name="followers_count" value="{{ result.followers|default:15000 }}" class="pp-input" min="0"/>
+          </div>
+        </div>
+
+        <button type="submit" class="pp-btn" style="width:100%;">
+          <i class="fas fa-brain" style="margin-right:6px;"></i> Analyse Sentiment & Calculate Scores
+        </button>
+      </form>
+    </div>
+
+    <!-- Sample posts -->
+    <div class="card">
+      <div class="card-title" style="margin-bottom:12px;">Sample Posts</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div onclick="fillText(this)" style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12px;cursor:pointer;color:var(--text);" data-text="The new healthcare reform policy will greatly benefit low income families and improve overall public health outcomes.">
+          "The new healthcare reform policy will greatly benefit low income families…" <span class="senti-badge badge-pos" style="float:right;">positive</span>
+        </div>
+        <div onclick="fillText(this)" style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12px;cursor:pointer;color:var(--text);" data-text="The government completely failed to handle the COVID lockdown. People are suffering and nobody cares.">
+          "The government completely failed to handle the COVID lockdown…" <span class="senti-badge badge-neg" style="float:right;">negative</span>
+        </div>
+        <div onclick="fillText(this)" style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12px;cursor:pointer;color:var(--text);" data-text="The tax law amendment has been passed by parliament. Implementation starts next quarter.">
+          "The tax law amendment has been passed by parliament…" <span class="senti-badge badge-neu" style="float:right;">neutral</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div>
+    {% if result %}
+    <div class="card" style="border:1px solid {% if result.sentiment == 'positive' %}rgba(16,185,129,.4){% elif result.sentiment == 'negative' %}rgba(239,68,68,.4){% else %}rgba(245,158,11,.4){% endif %};">
+      <div style="text-align:center;padding:10px 0 20px;">
+        <div style="font-size:56px;margin-bottom:8px;">
+          {% if result.sentiment == 'positive' %}😊{% elif result.sentiment == 'negative' %}😞{% else %}😐{% endif %}
+        </div>
+        <div style="font-size:28px;font-weight:800;color:{% if result.sentiment == 'positive' %}#10b981{% elif result.sentiment == 'negative' %}#ef4444{% else %}#f59e0b{% endif %};">
+          {{ result.sentiment|title }}
+        </div>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px;">via {{ result.model }}</div>
+        {% if result.confidence %}
+        <div style="font-size:14px;margin-top:8px;">Confidence: <strong style="color:white;">{{ result.confidence }}%</strong></div>
+        {% endif %}
+      </div>
+
+      {% if result.proba %}
+      <div style="margin-top:8px;">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Probability breakdown</div>
+        {% for label, pct in result.proba.items %}
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+            <span>{{ label|title }}</span>
+            <strong>{{ pct }}%</strong>
+          </div>
+          <div class="progress-bar-pp">
+            <div class="progress-fill" style="width:{{ pct }}%;background:{% if label == 'positive' %}#10b981{% elif label == 'negative' %}#ef4444{% else %}#f59e0b{% endif %};"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div style="background:#0f172a;border-radius:8px;padding:10px 12px;margin-top:14px;font-size:12px;color:var(--muted);">
+        <em>"{{ result.text|truncatechars:120 }}"</em>
+      </div>
+
+      {% if result.include_scores %}
+      <div style="margin-top: 18px; border-top: 1px solid var(--border); padding-top: 14px;">
+        <div style="font-size: 13px; font-weight:700; color:white; margin-bottom: 12px;">Public Sentiment Engine Summary</div>
+        
+        <!-- Influence score -->
+        <div style="margin-bottom: 14px;">
+          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+            <span>Social Influence Score</span>
+            <strong style="color:#818cf8;">{{ result.influence_score }} / 1.0</strong>
+          </div>
+          <div class="progress-bar-pp">
+            <div class="progress-fill" style="width:calc({{ result.influence_score }} * 100%); background:#818cf8;"></div>
+          </div>
+        </div>
+
+        <!-- Public sentiment score -->
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+            <span>Public Sentiment Score</span>
+            <strong style="color:{% if result.public_sentiment_score >= 0.55 %}#10b981{% elif result.public_sentiment_score <= 0.45 %}#ef4444{% else %}#f59e0b{% endif %};">{{ result.public_sentiment_score }} / 1.0</strong>
+          </div>
+          <div class="progress-bar-pp">
+            <div class="progress-fill" style="width:calc({{ result.public_sentiment_score }} * 100%); background:{% if result.public_sentiment_score >= 0.55 %}#10b981{% elif result.public_sentiment_score <= 0.45 %}#ef4444{% else %}#f59e0b{% endif %};"></div>
+          </div>
+          <div style="text-align:right; margin-top: 8px;">
+            <span class="senti-badge" style="
+              font-size: 10px; font-weight: 700;
+              {% if result.public_sentiment_score >= 0.75 %}
+                background: rgba(16,185,129,.15); color: #10b981; border: 1px solid rgba(16,185,129,.3);
+              {% elif result.public_sentiment_score >= 0.55 %}
+                background: rgba(59,130,246,.15); color: #60a5fa; border: 1px solid rgba(59,130,246,.3);
+              {% elif result.public_sentiment_score >= 0.45 %}
+                background: rgba(245,158,11,.15); color: #f59e0b; border: 1px solid rgba(245,158,11,.3);
+              {% elif result.public_sentiment_score >= 0.25 %}
+                background: rgba(239,68,68,.15); color: #ef4444; border: 1px solid rgba(239,68,68,.3);
+              {% else %}
+                background: rgba(220,38,38,.2); color: #f87171; border: 1px solid rgba(220,38,38,.4);
+              {% endif %}
+            ">{{ result.public_sentiment_label }}</span>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="card" style="text-align:center;padding:48px 24px;color:var(--muted);">
+      <div style="font-size:48px;margin-bottom:12px;">🔍</div>
+      <div style="font-size:14px;font-weight:600;color:var(--text);">Awaiting input</div>
+      <div style="font-size:12px;margin-top:6px;">Enter a post and click Analyse to see sentiment results</div>
+    </div>
+    {% endif %}
+
+    <!-- Quick info -->
+    <div class="card" style="margin-top:0;">
+      <div class="card-title" style="margin-bottom:12px;">Available Models</div>
+      {% for m in model_names %}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;">
+        <span>{{ m }}</span>
+        {% if m == best_model %}<span class="senti-badge badge-pos" style="font-size:10px;">Best</span>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function fillText(el) {
+  document.querySelector('textarea[name=text]').value = el.dataset.text;
+}
+
+function toggleScores(cb) {
+  document.getElementById('engagement_inputs').style.display = cb.checked ? 'grid' : 'none';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Event Comparison — PublicPulse{% endblock %}
+{% block page_title %}Event Comparison Analysis{% endblock %}
+
+{% block content %}
+<!-- Selector form -->
+<div class="card">
+  <form method="get" class="row align-items-end" style="gap:14px;flex-wrap:nowrap;">
+    <div class="col">
+      <label style="font-size:12px;color:var(--muted);margin-bottom:6px;display:block;">Select Event A</label>
+      <select name="event_a" class="pp-input" style="cursor:pointer;" onchange="this.form.submit()">
+        {% for ev in events %}
+        <option value="{{ ev }}" {% if ev == ev_a %}selected{% endif %}>{{ ev }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col" style="flex-shrink:0;width:auto;display:flex;align-items:center;justify-content:center;padding-bottom:12px;color:var(--muted);font-weight:700;">VS</div>
+    <div class="col">
+      <label style="font-size:12px;color:var(--muted);margin-bottom:6px;display:block;">Select Event B</label>
+      <select name="event_b" class="pp-input" style="cursor:pointer;" onchange="this.form.submit()">
+        {% for ev in events %}
+        <option value="{{ ev }}" {% if ev == ev_b %}selected{% endif %}>{{ ev }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </form>
+</div>
+
+<!-- Comparison Layout -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+  
+  <!-- Event A -->
+  <div>
+    {% if stats_a %}
+    <div class="card" style="border-top: 4px solid var(--accent);">
+      <h2 style="font-size:18px;font-weight:700;color:white;margin-bottom:2px;">{{ stats_a.name }}</h2>
+      <p style="font-size:11px;color:var(--muted);margin-bottom:16px;">Comparative Metrics Profile</p>
+      
+      <!-- Chart A -->
+      <div style="position:relative;height:180px;display:flex;align-items:center;justify-content:center;margin-bottom:20px;">
+        <canvas id="chartA"></canvas>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;">
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--muted);">Total Posts Volume</span>
+          <strong style="color:white;">{{ stats_a.total }}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--muted);">Average Influence Score</span>
+          <strong style="color:#818cf8;">{{ stats_a.avg_influence }} / 1.0</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--muted);">Positive Sentiment Share</span>
+          <strong style="color:var(--pos);">{{ stats_a.pos_pct }}%</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--muted);">Negative Sentiment Share</span>
+          <strong style="color:var(--neg);">{{ stats_a.neg_pct }}%</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--muted);">Average Likes Count</span>
+          <strong style="color:white;">{{ stats_a.avg_likes }}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0;">
+          <span style="color:var(--muted);">Average Retweets Count</span>
+          <strong style="color:white;">{{ stats_a.avg_retweets }}</strong>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="card" style="text-align:center;padding:48px 24px;color:var(--muted);">Select Event A from dropdown.</div>
+    {% endif %}
+  </div>
+
+  <!-- Event B -->
+  <div>
+    {% if stats_b %}
+    <div class="card" style="border-top: 4px solid #a855f7;">
+      <h2 style="font-size:18px;font-weight:700;color:white;margin-bottom:2px;">{{ stats_b.name }}</h2>
+      <p style="font-size:11px;color:var(--muted);margin-bottom:16px;">Comparative Metrics Profile</p>
+      
+      <!-- Chart B -->
+      <div style="position:relative;height:180px;display:flex;align-items:center;justify-content:center;margin-bottom:20px;">
+        <canvas id="chartB"></canvas>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;">
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--muted);">Total Posts Volume</span>
+          <strong style="color:white;">{{ stats_b.total }}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--muted);">Average Influence Score</span>
+          <strong style="color:#a855f7;">{{ stats_b.avg_influence }} / 1.0</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--muted);">Positive Sentiment Share</span>
+          <strong style="color:var(--pos);">{{ stats_b.pos_pct }}%</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--muted);">Negative Sentiment Share</span>
+          <strong style="color:var(--neg);">{{ stats_b.neg_pct }}%</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--muted);">Average Likes Count</span>
+          <strong style="color:white;">{{ stats_b.avg_likes }}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0;">
+          <span style="color:var(--muted);">Average Retweets Count</span>
+          <strong style="color:white;">{{ stats_b.avg_retweets }}</strong>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="card" style="text-align:center;padding:48px 24px;color:var(--muted);">Select Event B from dropdown.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = '#334155';
+
+{% if stats_a %}
+new Chart(document.getElementById('chartA'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Positive', 'Negative', 'Neutral'],
+    datasets: [{
+      data: [{{ stats_a.positive }}, {{ stats_a.negative }}, {{ stats_a.neutral }}],
+      backgroundColor: ['#10b981', '#ef4444', '#f59e0b'],
+      borderWidth: 0,
+      hoverOffset: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: true, position: 'bottom', labels: { boxWidth: 10, padding: 12 } } },
+    cutout: '60%'
+  }
+});
+{% endif %}
+
+{% if stats_b %}
+new Chart(document.getElementById('chartB'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Positive', 'Negative', 'Neutral'],
+    datasets: [{
+      data: [{{ stats_b.positive }}, {{ stats_b.negative }}, {{ stats_b.neutral }}],
+      backgroundColor: ['#10b981', '#ef4444', '#f59e0b'],
+      borderWidth: 0,
+      hoverOffset: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { display: true, position: 'bottom', labels: { boxWidth: 10, padding: 12 } } },
+    cutout: '60%'
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

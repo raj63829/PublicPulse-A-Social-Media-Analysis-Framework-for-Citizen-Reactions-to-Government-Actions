@@ -1,0 +1,95 @@
+{
+  "Logistic Regression": {
+    "accuracy": 92.16,
+    "precision": 92.21,
+    "recall": 92.16,
+    "f1": 92.17,
+    "confusion_matrix": [
+      [
+        3032,
+        91,
+        201
+      ],
+      [
+        58,
+        3075,
+        177
+      ],
+      [
+        158,
+        99,
+        3109
+      ]
+    ]
+  },
+  "Random Forest": {
+    "accuracy": 92.38,
+    "precision": 92.44,
+    "recall": 92.38,
+    "f1": 92.4,
+    "confusion_matrix": [
+      [
+        3061,
+        61,
+        202
+      ],
+      [
+        89,
+        3059,
+        162
+      ],
+      [
+        160,
+        88,
+        3118
+      ]
+    ]
+  },
+  "Naive Bayes": {
+    "accuracy": 92.54,
+    "precision": 92.58,
+    "recall": 92.54,
+    "f1": 92.55,
+    "confusion_matrix": [
+      [
+        3072,
+        58,
+        194
+      ],
+      [
+        90,
+        3069,
+        151
+      ],
+      [
+        149,
+        104,
+        3113
+      ]
+    ]
+  },
+  "Gradient Boosting": {
+    "accuracy": 91.67,
+    "precision": 91.69,
+    "recall": 91.67,
+    "f1": 91.67,
+    "confusion_matrix": [
+      [
+        3032,
+        96,
+        196
+      ],
+      [
+        63,
+        3102,
+        145
+      ],
+      [
+        149,
+        184,
+        3033
+      ]
+    ]
+  },
+  "_best": "Naive Bayes"
+}
